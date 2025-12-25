@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gacha Hacker NEXT LEVEL</title>
+<style>
+body{
+  margin:0;background:#000;color:#0f0;
+  font-family:'Courier New',monospace;
+  display:flex;justify-content:center;align-items:center;height:100vh;
+  overflow:hidden;
+}
+
+/* Text mewah */
+h1,h2,h3,input,button,div,pre{
+  color:#0f0;
+  text-shadow: 0 0 10px #0f0,0 0 20px #0ff,0 0 30px #0ff;
+}
+
+/* Panels */
+.panel{border:3px solid #0ff;padding:40px;display:flex;flex-direction:column;gap:20px;font-size:24px}
+input{background:black;color:#0f0;border:2px solid #0ff;padding:15px;font-size:24px}
+button{background:#0ff;color:#000;border:none;padding:15px;font-size:26px;font-weight:bold;cursor:pointer;transition:.2s}
+button:hover{transform:scale(1.05);box-shadow:0 0 30px #0ff}
+
+/* Gacha */
+#gachaPanel{display:none;flex-direction:column;align-items:center;gap:15px;font-size:26px}
+#pointer{
+  width:0;height:0;
+  border-left:25px solid transparent;
+  border-right:25px solid transparent;
+  border-bottom:40px solid yellow;
+  margin-bottom:10px;
+  position:relative;transform:none;animation:none
+}
+#gachaRow{display:flex;gap:15px}
+.gachaItem{
+  width:140px;height:200px;border-radius:12px;border:3px solid #0f0;overflow:hidden;transition:.25s
+}
+.gachaItem img{width:100%;height:100%;object-fit:cover}
+.gachaItem.active{
+  transform:scale(1.3);
+  border:3px solid yellow;
+  box-shadow:0 0 35px yellow
+}
+
+/* Result */
+#result{margin-top:15px;font-size:32px;font-weight:bold;color:#0ff;text-shadow:0 0 15px #0ff,0 0 30px #0ff;min-height:40px}
+
+/* Ban Layer */
+#banLayer{
+  position:fixed;inset:0;background:black;
+  display:none;justify-content:center;align-items:center;z-index:9999
+}
+#banLayer pre{
+  color:red;border:3px solid red;padding:40px;font-size:30px;font-weight:bold;text-shadow:0 0 20px red,0 0 40px red;
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginPanel" class="panel">
+  <input id="loginUser" placeholder="Username">
+  <input id="loginPass" type="password" placeholder="Password">
+  <button onclick="login()">LOGIN</button>
+</div>
+
+<!-- NAME INPUT -->
+<div id="namePanel" class="panel" style="display:none">
+  <input id="playerName" placeholder="Masukkan Nama Pemain">
+  <button onclick="saveName()">LANJUT</button>
+</div>
+
+<!-- GACHA -->
+<div id="gachaPanel">
+  <div id="pointer"></div>
+  <div id="gachaRow">
+    <div class="gachaItem"><img></div>
+    <div class="gachaItem"><img></div>
+    <div class="gachaItem"><img></div>
+    <div class="gachaItem"><img></div>
+    <div class="gachaItem"><img></div>
+  </div>
+  <button onclick="spin()">SPIN</button>
+  <div id="result"></div>
+</div>
+
+<!-- BAN -->
+<div id="banLayer"><pre id="banText"></pre></div>
+
+<!-- SOUNDS -->
+<audio id="soundZonk" src="https://freesound.org/data/previews/456/456123_512123-lq.mp3"></audio>
+<audio id="soundSecret" src="https://freesound.org/data/previews/250/250629_4486188-lq.mp3"></audio>
+
+<script>
+const WEBHOOK="https://discord.com/api/webhooks/1450407026332270714/YUCosS--Bjud-m8oX_j84L8R44fGXHB_LHnf_0qAT48Pa99J_xbKDuDSwI83kLUlauit";
+const ZONK="https://img1.pixhost.to/images/11126/673930060_nulxzmd.jpg";
+const SECRET="https://img1.pixhost.to/images/11126/673929319_nulxzmd.jpg";
+
+/* USERS */
+const users={};
+for(let i=1;i<=100;i++) users["user"+i]={pass:"123",spin:3};
+
+let banned=JSON.parse(localStorage.getItem("banned")||"[]");
+let currentUser="",displayName="";
+const items=document.querySelectorAll(".gachaItem");
+items.forEach(i=>i.querySelector("img").src=ZONK);
+const soundZonk=document.getElementById("soundZonk");
+const soundSecret=document.getElementById("soundSecret");
+
+/* LOGIN */
+function login(){
+  const u=loginUser.value,p=loginPass.value;
+  if(banned.includes(u)) return ban(u);
+  if(!users[u]||users[u].pass!==p) return alert("LOGIN SALAH");
+  currentUser=u;
+  loginPanel.style.display="none";
+  namePanel.style.display="flex";
+}
+
+/* NAMA PEMAIN */
+function saveName(){
+  displayName=playerName.value.trim();
+  if(!displayName) return alert("Nama wajib diisi");
+  namePanel.style.display="none";
+  gachaPanel.style.display="flex";
+}
+
+/* SPIN */
+function spin(){
+  if(users[currentUser].spin<=0){
+    banned.push(currentUser);
+    localStorage.setItem("banned",JSON.stringify(banned));
+    return ban(currentUser);
+  }
+  users[currentUser].spin--;
+
+  let step=0;
+  const pointerIndex=2;
+  let maxStep=30;
+  let delay=50;
+  let slowdown=0.05;
+
+  const anim=setInterval(()=>{
+    items.forEach(i=>i.classList.remove("active"));
+    items.forEach(i=>i.querySelector("img").src=Math.random()<0.3?SECRET:ZONK);
+    items[pointerIndex].classList.add("active");
+
+    step++;
+    if(step>maxStep*0.7) delay+=slowdown*step;
+    if(step>maxStep){
+      clearInterval(anim);
+      const win=Math.random()<0.05;
+      items[pointerIndex].querySelector("img").src=win?SECRET:ZONK;
+      result.textContent=win?"SECRET DIDAPATKAN!":"ZONK";
+      sendWebhook(win);
+
+      // Play sound 10 detik
+      const audio=win?soundSecret:soundZonk;
+      audio.currentTime=0;
+      audio.play();
+      setTimeout(()=>{audio.pause();audio.currentTime=0},10000);
+    }
+  },delay);
+}
+
+/* WEBHOOK */
+function sendWebhook(win){
+  const msg=win?
+`🔥🔥🔥 SECRET FOUND 🔥🔥🔥
+👑 Pemain : ${displayName}
+🔐 Akun   : ${currentUser}
+🎁 HADIAH : SECRET ITEM`:
+`🎰 GACHA RESULT
+👤 Pemain : ${displayName}
+🔐 Akun   : ${currentUser}
+❌ Hasil  : ZONK`;
+  fetch(WEBHOOK,{
+    method:"POST",
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({content:msg})
+  });
+}
+
+/* BAN */
+function ban(u){
+  banLayer.style.display="flex";
+  banText.textContent=`[ ACCESS DENIED ]
+AKUN : ${u}
+STATUS : BANNED PERMANENT`;
+}
+</script>
+</body>
+</html>
